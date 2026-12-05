@@ -34,11 +34,17 @@ def png_dimensions(data):
 
 
 def check_gate(path):
-    """Raise ValueError unless the file passes the image gate."""
+    """Raise ValueError unless the file passes the image gate.
+
+    Revision: also require the PNG IEND trailer, so a truncated
+    download can never reach the judge as a half-written plate.
+    """
     with open(path, "rb") as handle:
         data = handle.read()
     if len(data) > MAX_BYTES:
         raise ValueError(f"image is {len(data)} bytes, over the 1 MiB gate")
+    if not data.endswith(b"IEND\xaeB`\x82"):
+        raise ValueError("image has no PNG IEND trailer; not a whole PNG")
     dims = png_dimensions(data)
     if dims is None:
         raise ValueError("image is not a whole PNG with an IHDR header")
